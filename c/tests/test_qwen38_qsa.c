@@ -6,15 +6,18 @@
 #define CHECK(x) do { if(!(x)){fprintf(stderr,"failed at %d: %s\n",__LINE__,#x);return 1;} } while(0)
 
 static int selection(void) {
-    enum { N=32768, K=512 };
+    enum { N=32768 };
+    const int keep[]={1,7,511,512};
     static Q38Block trial[N], ref[N];
     int sizes[]={1,511,512,513,1024,8192,N};
     uint32_t seed=41;
+    for(size_t h=0;h<sizeof(keep)/sizeof(*keep);h++)
     for(int mode=0;mode<6;mode++)for(size_t t=0;t<sizeof(sizes)/sizeof(*sizes);t++){
+        int K=keep[h];
         int n=sizes[t];
         for(int i=0;i<n;i++){
             seed=seed*1664525u+1013904223u;
-            float v=mode==0?0.f:mode==1?i:mode==2?n-i:(float)(seed%103);
+            float v=mode==0?(i%2?-0.f:0.f):mode==1?i:mode==2?n-i:(float)(seed%103)-51.f;
             trial[i]=(Q38Block){v,i};
         }
         if(mode==4)trial[n-1].score=NAN;
@@ -42,11 +45,17 @@ static int lifetime(void) {
     q38_index_begin(&m,4096,128);
     CHECK(!m.index_cache);
     m.mpos=NULL;
+    m.vis_map=&pos;m.vis_rows_n=1;
+    q38_index_begin(&m,4096,128);
+    CHECK(!m.index_cache);
+    m.vis_map=NULL;m.vis_rows_n=0;
     q38_index_begin(&m,2048,INT_MAX);
     CHECK(m.index_cache && m.index_cache[3].capacity==2048);
     CHECK(!q38_index_prepare(&m,3,2050,1,0,512));
     Q38IndexCache *a=q38_index_prepare(&m,3,2051,1,0,513);
     CHECK(a && a->keys && !a->valid);
+    q38_index_begin(&m,4096,128);
+    CHECK(m.index_cache+3==a);
     a->valid=513;
     CHECK(q38_index_prepare(&m,3,2052,1,0,513)==a && a->valid==513);
     Q38IndexCache *b=q38_index_prepare(&m,7,2052,1,0,513);

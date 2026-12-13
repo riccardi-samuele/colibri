@@ -10,7 +10,8 @@ typedef struct Q38IndexCache {
 
 static void q38_index_begin(Model *m,int prompt,int limit) {
     const Cfg *c=&m->c;
-    if(m->mpos || m->mtp || c->idx_dim!=128 || c->idx_ratio!=4 ||
+    if(m->index_cache || m->mpos || (m->vis_map && m->vis_rows_n) || m->mtp ||
+       c->idx_dim!=128 || c->idx_ratio!=4 ||
        c->idx_budget!=2048 || limit<2 || prompt<0 || prompt>=m->max_t)return;
     int end=limit>m->max_t-prompt?m->max_t:prompt+limit;
     if(end/4<=512)return;
