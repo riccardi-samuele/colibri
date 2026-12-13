@@ -1,5 +1,7 @@
 # Qwen4 on Lunar Lake · Engineering study, 13 December 2026
 
+[Decode study](decode.md) covers the single-stream CPU path, output parity and the long-context index.
+
 [Second study with real router logits and paired runs](second-pass.md) updates the priority order below.
 
 **Start with CPU prompt processing and exact sparse selection.** Keep four CPU threads as the reference for interactive use. Validate the existing upstream memory change before extending context. The strongest GPU lead is a missing matrix shape plus a format restriction. Neither observation establishes a driver defect.
