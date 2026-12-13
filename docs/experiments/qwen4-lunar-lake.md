@@ -31,3 +31,21 @@ If a trace isolates a compiler or driver issue, reduce it to a standalone reprod
 Record the commit, build flags, model hashes, template, reasoning mode, sampling settings, prompts, power state and driver versions. Separate cold starts from warmed runs. Warm each variant once, then alternate at least five measured runs per variant. Report medians and dispersion, prefill, decode, time to first token, peak resident memory, Vulkan budget, major faults, swap and disk traffic. Check sustained performance over 15 minutes. Shared RAM and the Vulkan heap overlap.
 
 Compare greedy output and logits against the reference before benchmarking a kernel. Investigate differences and test quality changes separately. Keep each performance comparison to one variable. Follow [the contribution guide](../../CONTRIBUTING.md) for correctness checks and the [experiment manifest](manifest.example.json). Submit focused patches with evidence, including regressions and workloads where the old path wins.
+
+## Checks before downloading weights
+
+Run these commands from the repository root with Vulkan development headers and `glslc` available. Stop if a build or check fails.
+
+```bash
+make -C c -j4 VK=1 qwen38 tests/test_vk_chain tests/test_qwen4_fused_rows tests/test_qwen36_tokenizer_qwen4
+python3 c/tests/test_qwen4_moe.py
+cd c
+./tests/test_qwen4_fused_rows
+./tests/test_qwen36_tokenizer_qwen4
+COLI_VK_CHAIN_BENCH=1 COLI_VK_BENCH_SHAPE="4096 2048" COLI_VK_BENCH_FMTS=4 COLI_VK_BENCH_CHAIN=1 ./tests/test_vk_chain shaders/qmatmul.spv
+COLI_VK_CHAIN_BENCH=moe COLI_VK_BENCH_MOE="2048 512 8 0 256" COLI_VK_BENCH_FMTS="118 118" ./tests/test_vk_chain shaders/qmatmul.spv
+```
+
+Check the Vulkan startup log for the Intel device and confirm both benchmark commands print timings. The first runs 24 dependent INT4 matrix-vector products. The second uses synthetic IQ3_XXS weights and selects eight of 256 experts with hidden width 2048 and intermediate width 512. It times 48 calls with precomputed routes. The real model has 40 layers and uses mixed quantization.
+
+Each benchmark reports its best internal time over four timed iterations. For exploratory comparisons, run each command six times, discard the first invocation and record the median and spread of the remaining five. Keep these kernel measurements separate from full-model tokens per second.
