@@ -1,5 +1,7 @@
 # Qwen4 on Lunar Lake · Engineering study, 13 December 2026
 
+[Second study with real router logits and paired runs](second-pass.md) updates the priority order below.
+
 **Start with CPU prompt processing and exact sparse selection.** Keep four CPU threads as the reference for interactive use. Validate the existing upstream memory change before extending context. The strongest GPU lead is a missing matrix shape plus a format restriction. Neither observation establishes a driver defect.
 
 This tracks a single conversation on Linux with the Core Ultra 7 258V, Arc 140V, 32 GB shared RAM, xe, Mesa ANV 25.2.8 and AC power. The comparison uses [Colibri 3f367b9b](https://github.com/JustVugg/colibri/tree/3f367b9bd0b426db1856948c0df94219e1b1a0b7), the [context probe](../../../c/tools/benchmark_qwen4_context.py) and [GSQ-RCO IQ3_XXS with Q8_0 n-grams](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/tree/5ad37d0645bfce69cab202c1077fad1243e25bed). Both file hashes matched. Keep the table fixed. The publisher's BF16-table quality measurements leave Q8_0 coding quality open.
