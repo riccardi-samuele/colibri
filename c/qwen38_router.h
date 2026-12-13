@@ -4,12 +4,15 @@
 /* The FP32 router influences top-k ties. Vectorize independent outputs,
  * preserving the original input order and separate product rounding.
  * Use the build's ISA selection, as in ggml_quants.h. */
-#if defined(__x86_64__) && defined(__AVX2__) && defined(__GNUC__) && !defined(__clang__) && !defined(__FAST_MATH__)
+#if defined(__x86_64__) && defined(__AVX2__) && defined(__GNUC__) && !defined(__clang__) && !defined(__FAST_MATH__) \
+    && !defined(__ASSOCIATIVE_MATH__) && !defined(_WIN32)
 #include <immintrin.h>
 #define Q38_ROUTER_TILE 1
+static int q38_router_used;
 
 /* 128 inputs per panel keep each worker's scratch at 4 KiB. Only the
- * first panel starts at zero. Later panels resume the same FP32 sum. */
+ * first panel starts at zero. Later panels resume the same FP32 sum.
+ * Ask GCC to avoid contraction and check the compiled result at load. */
 __attribute__((noinline,optimize("fp-contract=off")))
 static void q38_router_tile(float *y,const float *x,const float *w,int rows) {
     enum { I=2048, O=256, K=128 };
@@ -53,6 +56,14 @@ static int q38_router_compatible(void) {
     float *buf=calloc(S*I+O*I+2*S*O,sizeof(float));
     if(!buf)return 0;
     float *w=buf+S*I,*ref=w+O*I,*trial=ref+S*O;
+    /* Dense inputs also exercise reductions reordered by compiler flags. */
+    uint32_t seed=41;
+    for(int i=0;i<(S+O)*I;i++){
+        seed=1664525u*seed+1013904223u;
+        buf[i]=((int)(seed>>8)-8388608)*0x1p-22f;
+    }
+    memset(buf,0,I*sizeof(float));
+    memset(buf+(S-1)*I,0,I*sizeof(float));
     for(int s=0;s<S;s++){buf[s*I+127]=-1.f;buf[s*I+128]=1.f+0x1p-23f;}
     for(int o=0;o<O;o++){w[o*I+127]=1.f;w[o*I+128]=1.f-0x1p-23f;}
     q38_matmul(ref,buf,w,S,I,O);

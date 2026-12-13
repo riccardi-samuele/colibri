@@ -805,6 +805,9 @@ static void q38_weight_matmul(float *y,const float *x,const Q38Weight *weight,
 #ifdef Q38_ROUTER_TILE
         if(weight->router_avx2 && !g_q38_rowwise && S>=16 && S<=256 && I==2048 && O==256){
             q38_router_tile(y,x,(const float*)weight->data,S);
+            if(!__atomic_load_n(&q38_router_used,__ATOMIC_RELAXED) &&
+               !__atomic_exchange_n(&q38_router_used,1,__ATOMIC_RELAXED))
+                fprintf(stderr,"[qwen38] using AVX2 FP32 router (%d rows)\n",S);
             return;
         }
 #endif
@@ -2097,7 +2100,7 @@ static void q38_load_layer(Model *m,int i,int cap) {
     #define WLD(field,suf,o,in) q38_name(m,nm,sizeof nm,i,suf); l->field=q38_load_weight(m,nm,(o),(in))
     #define VLD(field,suf,n) q38_name(m,nm,sizeof nm,i,suf); l->field=q38_load_tensor(m,nm,(n))
     WLD(router,"mlp.gate.weight",c->experts,c->hidden);
-    l->router.router_avx2=m->router_avx2 && i<c->layers;
+    l->router.router_avx2=m->router_avx2 && i<c->layers; /* exclude the MTP head */
     WLD(sh_g,"mlp.shared_expert.gate_proj.weight",c->shared_inter,c->hidden);
     WLD(sh_u,"mlp.shared_expert.up_proj.weight",c->shared_inter,c->hidden);
     WLD(sh_d,"mlp.shared_expert.down_proj.weight",c->hidden,c->shared_inter);
@@ -2147,8 +2150,7 @@ static void model_init_range(Model *m,const char *snap,int cap,int bits,
     m->prefill_batch=q38_env_bool("Q38_PREFILL_BATCH",1);
     if(q38_env_bool("Q38_ROUTER_AVX2",0)){
         m->router_avx2=q38_router_compatible();
-        fprintf(stderr,"[qwen38] FP32 router AVX2: %s\n",
-                m->router_avx2?"enabled for eligible batches":"unavailable, using reference");
+        if(!m->router_avx2)fprintf(stderr,"[qwen38] AVX2 router unavailable, using reference\n");
     }
     q38_load_cfg(&m->c,snap); q38_validate_cfg(&m->c);
     Cfg *c=&m->c; char nm[320];

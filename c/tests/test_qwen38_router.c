@@ -42,14 +42,22 @@ int main(int argc,char **argv) {
     if(check_rows(&router,32))return 1;
     int enabled=q38_router_compatible();
     router.router_avx2=enabled;
-    printf("router AVX2 %s\n",enabled?"enabled":"reference fallback");
+    if(!enabled)puts("SKIP AVX2 tile: unsupported build or rounding mismatch, checking fallback");
+    int all=argc==2 && !strcmp(argv[1],"--all");
     for(int rows=1;rows<=RS;rows++){
-        if(!enabled && rows>17 && rows<255)continue;
+        if(!(enabled && all) && rows>17 && rows<255)continue;
         if(check_rows(&router,rows))return 1;
     }
+#ifdef Q38_ROUTER_TILE
+    if(enabled!=q38_router_used)return 1;
+    q38_router_used=0;
+#endif
     g_q38_rowwise=1;
     if(check_rows(&router,17))return 1;
     g_q38_rowwise=0;
+#ifdef Q38_ROUTER_TILE
+    if(q38_router_used)return 1;
+#endif
     /* Ensure the same operation is safe in a nested OpenMP caller. */
     int failed=0;
     #pragma omp parallel num_threads(2)
@@ -59,7 +67,7 @@ int main(int argc,char **argv) {
     }
     if(failed)return 1;
     puts("router parity passed");
-    if(argc==1)return 0;
+    if(argc==1 || all)return 0;
     if(argc!=2 || strcmp(argv[1],"--bench") || !enabled)return 2;
     const int sizes[]={16,17,32,64,128,256};
     puts("rows,repeat,avx2,seconds,rows_per_second");
