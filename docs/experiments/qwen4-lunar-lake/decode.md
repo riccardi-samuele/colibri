@@ -116,3 +116,26 @@ Q38_MTP_DRAFTS=0 run_probe "$out/c" mtp autoDepth
 ```
 
 The first sweep used the same five tasks and controls in a local wrapper with taskset. The published probe sets Linux affinity directly before launching the engine. The index CSV arm numbers 0–5 follow the six columns in table order. Compute the median of (score_us + rank_us) / 1000 per depth and arm.
+
+## AC follow-up after the 32K trace
+
+The same test ran on AC after the longer index checks. All 85 five-second telemetry samples recorded AC and the performance profile. The earlier battery trials and this sequence total 125 short requests and 10,000 output tokens including warm-ups, diagnostics and parity runs. The separate long-context traces are excluded from that count. All five AC processes reproduced the five stock response hashes.
+
+| In execution order | LRU | Search | Dataclasses | Rust | Median tok/s | Target calls | Max reported GB | CPU pressure range % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Four P cores | 7.754 | 7.811 | 8.200 | 8.263 | 8.01 | 316 | 12.12 | 1.57–9.13 |
+| Eight cores | 2.276 | 2.310 | 4.094 | 4.588 | 3.20 | 316 | 12.17 | 6.98–63.65 |
+| Adaptive MTP | 7.752 | 7.745 | 7.637 | 9.787 | 7.75 | 128 | 12.73 | 14.41–31.69 |
+| Adaptive MTP + INT4 draft | 7.608 | 9.009 | 12.224 | 8.203 | 8.61 | 131 | 13.05 | 6.68–12.90 |
+| Four P cores, repeat | 6.477 | 6.905 | 6.036 | 6.966 | 6.69 | 316 | 12.12 | 8.19–25.24 |
+
+Pressure is the system-wide Linux CPU PSI some avg10. Reference drift exceeds the median difference between the combined arm and the first reference. The combined arm won on two tasks against the first reference and four against the second. Its INT4 draft-only copy cost 0.27 GiB and 0.6 seconds to construct. The full head checked proposals. Eight threads had 171.44 ms of median resident work per token against 43.23 in the first reference, while full head time was 11.16 versus 11.34 ms. The high CPU pressure confounds attributing that difference to E cores. Keep the four-P-core reference and focus another controlled trial on the combined arm. Require stable power and comparable pressure across randomized blocks. Measure useful task completion, including load, prefill, time to first text and checks on generated code, alongside steady decode.
+
+```bash
+run_probe "$out/c" ref acRef1
+run_probe "$out/c" eight acEight
+Q38_MTP_DRAFTS=0 run_probe "$out/c" mtp acAuto
+Q38_MTP_DRAFTS=0 Q38_DRAFT_HEAD=int4 run_probe "$out/c" mtp acCombo
+run_probe "$out/c" ref acRef2
+(cd "$out" && python3 "$d/analyze_decode.py" ref1 acRef1 acEight acAuto acCombo acRef2)
+```
