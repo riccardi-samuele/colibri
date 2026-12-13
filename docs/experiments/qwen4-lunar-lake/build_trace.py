@@ -62,7 +62,7 @@ def instrument(text):
             elapsed*1e6);''')
 
 
-def main(out):
+def main(out, transform=instrument):
     if out.is_relative_to(REPO):
         raise SystemExit("Use a new directory outside the checkout")
     out.mkdir()
@@ -72,7 +72,7 @@ def main(out):
             raise SystemExit("Could not export pinned source")
     root = out / "c"
     header = root / "qwen38_core.h"
-    header.write_text(instrument(header.read_text()))
+    header.write_text(transform(header.read_text()))
     shutil.copy(REPO / "c/tools/benchmark_qwen4_context.py", root / "tools")
     subprocess.run(["make", "qwen38"], cwd=root, check=True)
 
