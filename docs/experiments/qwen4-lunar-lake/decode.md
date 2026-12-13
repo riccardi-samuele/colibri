@@ -1,5 +1,7 @@
 # Decode experiments on the Core Ultra 7 258V
 
+[Integrated QSA benchmarks](qsa-integration.md) measure the full decode rate with the request-local cache enabled and disabled.
+
 [Real-context verification](decode-shadow.md) checks cached index scoring and heap selection at 4K, 8K and 32K.
 
 13 December 2026. Read the [latency and memory analysis](decode-context.md) for the model revision, context benchmarks, external comparisons and the budget for 20–23 tok/s. Everything below runs outside the shipping engine.
