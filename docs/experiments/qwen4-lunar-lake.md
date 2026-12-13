@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B on Intel Lunar Lake
 
+See the [measurements, hardware probes and contribution priorities](qwen4-lunar-lake/README.md) from 13 December 2026.
+
 The goal is to make local coding with Qwen4-35B-A3B fast and reliable on a Core Ultra 7 258V with Arc 140V graphics, 32 GB of shared memory and NVMe storage. The first workload is a single text conversation on Linux. We want other Lunar Lake owners to reproduce the results with a stock Colibri build and adopt each improvement independently.
 
 ## Two operating profiles
