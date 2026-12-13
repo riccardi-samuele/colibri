@@ -1,6 +1,8 @@
 # Qwen4 on Lunar Lake · Engineering study, 13 December 2026
 
 [Decode study](decode.md) covers the single-stream CPU path, output parity and the long-context index.
+[IQ3_S experiment](iq3.md) compares exact eight-row kernels and full-model throughput.
+
 
 [Second study with real router logits and paired runs](second-pass.md) updates the priority order below.
 
