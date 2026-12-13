@@ -152,4 +152,5 @@ int main(int argc, char **argv) {
     free(weights);
     free(ref);
     free(out);
+    return 0;
 }
