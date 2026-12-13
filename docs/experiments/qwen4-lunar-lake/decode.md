@@ -1,5 +1,7 @@
 # Decode experiments on the Core Ultra 7 258V
 
+[Real-context verification](decode-shadow.md) checks cached index scoring and heap selection at 4K, 8K and 32K.
+
 13 December 2026. Read the [latency and memory analysis](decode-context.md) for the model revision, context benchmarks, external comparisons and the budget for 20–23 tok/s. Everything below runs outside the shipping engine.
 
 **Use four P cores, native interleaving, 256 expert slots per layer, F16 KV and plain decode as the reference.** No tested configuration established a consistent improvement with matching outputs. First investigate exact IQ3_S products at short depth and completed-block index reuse at long depth. Keep the two workstreams separately measurable.
