@@ -82,13 +82,15 @@ def main():
     args = parser.parse_args()
     if min(args.depths) < 0 or min(args.tokens, args.repeat, args.ctx, args.cap) < 1:
         parser.error("depths must be nonnegative and other sizes must be positive")
-    env = dict(os.environ, Q38_MAXT=str(args.ctx), Q38_MTP="0", Q38_KV="f16")
+    env = dict(os.environ, Q38_MAXT=str(args.ctx), Q38_MTP="0", Q38_KV="f16",
+               COLI_LOOKUP="0", COLI_PREFIX_STORE="0", Q38_PREFIX_DISK="0")
     model = args.model.resolve()
     os.chdir(ROOT)
     start = time.monotonic()
     engine = Engine(ROOT / "qwen38", model, cap=args.cap, max_tokens=args.tokens, env=env)
     try:
-        keys = ("OMP_NUM_THREADS", "COLI_VULKAN", "COLI_VK_CHAIN", "COLI_VK_TIER_GB")
+        keys = ("OMP_NUM_THREADS", "COLI_VULKAN", "COLI_VK_CHAIN", "COLI_VK_TIER_GB",
+                "COLI_VK_CHAIN_ROWS_MAX", "COLI_LOOKUP", "Q38_KV", "Q38_MTP")
         print(json.dumps(dict(load_s=time.monotonic() - start, ctx=engine.context_limit,
                               cap=args.cap, requested={k: env.get(k) for k in keys})), flush=True)
         for depth in args.depths:

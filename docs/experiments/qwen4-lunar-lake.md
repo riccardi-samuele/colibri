@@ -49,3 +49,18 @@ COLI_VK_CHAIN_BENCH=moe COLI_VK_BENCH_MOE="2048 512 8 0 256" COLI_VK_BENCH_FMTS=
 Check the Vulkan startup log for the Intel device and confirm both benchmark commands print timings. The first runs 24 dependent INT4 matrix-vector products. The second uses synthetic IQ3_XXS weights and selects eight of 256 experts with hidden width 2048 and intermediate width 512. It times 48 calls with precomputed routes. The real model has 40 layers and uses mixed quantization.
 
 Each benchmark reports its best internal time over four timed iterations. For exploratory comparisons, run each command six times, discard the first invocation and record the median and spread of the remaining five. Keep these kernel measurements separate from full-model tokens per second.
+
+## Full-model context probe
+
+Import the GGUF in link mode as described above. Run the following from the repository root with `MODEL` set to the imported directory. Select one profile at a time. Check available memory and the actual Vulkan budget before each run. These are exploratory settings for a 32 GB laptop. The full expert tier can cause heavy swap use when other processes occupy RAM.
+
+```bash
+probe=(python3 c/tools/benchmark_qwen4_context.py "${MODEL:?Set MODEL to the imported directory}" --ctx 16896 --depths 3980 8076 --tokens 64)
+OMP_NUM_THREADS=4 COLI_VULKAN=0 "${probe[@]}" --cap 256
+OMP_NUM_THREADS=8 COLI_VULKAN=1 COLI_VK_CHAIN=1 COLI_VK_TIER_GB=13 COLI_VK_CHAIN_ROWS_MAX=512 "${probe[@]}" --cap 16
+OMP_NUM_THREADS=4 COLI_VULKAN=1 COLI_VK_CHAIN=2 COLI_VK_TIER_GB=2 COLI_VK_CHAIN_ROWS_MAX=256 "${probe[@]}" --cap 48
+```
+
+The profiles differ in several settings. Use them to compare complete configurations. For a controlled test of one setting, hold the others constant. Redirect stdout to a separate JSONL file per profile and stderr to its own device log. Keep the same seed across profiles and compare prompt hashes. The probe disables thinking, MTP, prompt lookup and the prefix store. It generates different inputs for each repetition. Inspect the logged prefix reuse, expert counts and CPU fallbacks.
+
+Depths specify filler words. The engine reports actual input tokens including the template in `prompt_tokens`. Read `tokens_per_second` from the engine's decode interval. The client measures `first_text_s` from submission to the first nonempty text chunk, excluding startup. The retrieval check looks for three codes in order in the generated text. Check the output budget before treating a missing code as a failure. A passing result establishes a lower bound at that depth.
