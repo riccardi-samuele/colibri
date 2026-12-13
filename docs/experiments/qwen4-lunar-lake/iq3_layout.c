@@ -10,8 +10,8 @@ static const char *layout[N] = {"file", "fused", "codes", "offset", "dual"};
 
 /* Each signed odd level w maps to a nibble n=(w+15)/2.
  * For a group of 32, sum(w*x) = 2*sum(n*x) - 15*sum(x). */
-static void recode(uint8_t *data) {
-    for (int k = 0; k < PACKED / 2208; ++k) {
+static void recode(uint8_t *data, int blocks) {
+    for (int k = 0; k < blocks; ++k) {
         uint8_t *p = data + k * 2208 + 160;
         for (int j = 0; j < 2048; ++j) {
             unsigned lo = (15 + GQ_IQ3S_CODES[p[j] & 15]) / 2;
@@ -84,7 +84,78 @@ static void trial(int arm, uint8_t **data, float *out, int width) {
     }
 }
 
+/* Scalar interpretation of the original file bytes. Only the GGUF grid is shared. */
+static float oracle(const uint8_t *row, int width) {
+    float acc = 0;
+    for (int k = 0; k < width / 256; ++k) {
+        const uint8_t *b = row + 110*k;
+        _Float16 base;
+        memcpy(&base, b, 2);
+        for (int i = 0; i < 8; ++i) {
+            int sum = 0;
+            for (int j = 0; j < 32; ++j) {
+                unsigned ix = b[2 + 8*i + j/4] + 256*((b[66+i] >> (j/4)) & 1);
+                int w = GGML_IQ3S_GRID[ix*4 + j%4];
+                if ((b[74 + 4*i + j/8] >> (j%8)) & 1) w = -w;
+                sum += w * q[0][256*k + 32*i + j];
+            }
+            int v = (b[106 + i/2] >> (4*(i%2))) & 15;
+            float scale = (float)base * (1 + 2*v);
+            acc = fmaf((float)sum, scale * dx[0][8*k+i], acc);
+        }
+    }
+    return acc;
+}
+
+static int selftest(void) {
+    uint8_t raw[16*880+64], codes[8*2208+64];
+    unsigned seed = 583;
+    for (int t = 0; t < 1024; ++t) {
+        int blocks = t%8+1, width = blocks*256, rb = blocks*110;
+        uint8_t *w = raw + (t/8)%64, *c = codes + (t/8)%64;
+        memset(sums, 0, sizeof(sums));
+        for (int i = 0; i < width; ++i) {
+            seed = 1664525u * seed + 1013904223u;
+            const int cases[] = {0, 127, -127, i%2 ? 127 : -127, (int)((seed>>8)%255)-127};
+            q[0][i] = cases[t%5];
+            sums[0][i/16] += q[0][i];
+            dx[0][i/32] = 0.0007f * (1 + (i/32)%13);
+        }
+        for (int j = 0; j < blocks*16; ++j) {
+            uint8_t *b = w + 110*j;
+            for (int i = 0; i < 110; ++i) {
+                seed = 1664525u * seed + 1013904223u;
+                b[i] = seed >> 24;
+            }
+            b[1] = (j%64) | ((j%3 == 0) ? 128 : 0);
+            if (t%7 == 0) memset(b+66, 0xff, 44);
+            if (t%7 == 1) memset(b+66, 0, 44);
+        }
+        float ref[16], test[6][16];
+        for (int i = 0; i < 16; ++i) ref[i] = oracle(w + rb*i, width);
+        for (int i = 0; i < 16; i += 8) {
+            gq_f8_iq3_s(test[0]+i, 16, w+rb*i, rb, q[0], dx[0], NULL, width, 1);
+            fused(test[1]+i, w+rb*i, rb, q[0], dx[0], width, 0, 0);
+            fused(test[2]+i, w+rb*i, rb, q[0], dx[0], width, 0, 1);
+        }
+        gq_r16_pack(GQ_IQ3_S_R16, c, w, 16, width);
+        gq_r16h_iq3_s(test[3], 16, c, q[0], dx[0], sums[0], width, 1);
+        recode(c, blocks);
+        offset_dot(test[4], c, 0, width, 0);
+        offset_dot(test[5], c, 0, width, 1);
+        for (int m = 0; m < 6; ++m) {
+            if (memcmp(ref, test[m], sizeof(ref))) {
+                fprintf(stderr, "Oracle mismatch at trial %d path %d\n", t, m);
+                return 6;
+            }
+        }
+    }
+    puts("1024 cases, 16 rows, six paths identical to scalar IQ3_S");
+    return 0;
+}
+
 int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--selftest")) return selftest();
     if (argc != 4) return 2;
     FILE *f = fopen(argv[1], "rb");
     uint8_t *file = malloc(EXPERTS * BYTES), *codes = malloc(EXPERTS * PACKED);
@@ -114,7 +185,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "%d packing ms %.3f\n", width, 1000 * (omp_get_wtime() - start));
         memcpy(offset, codes, EXPERTS * PACKED);
         #pragma omp parallel for schedule(static)
-        for (int i = 0; i < EXPERTS; ++i) recode(offset + i * PACKED);
+        for (int i = 0; i < EXPERTS; ++i) recode(offset + i * PACKED, PACKED / 2208);
         trial(0, data, ref, width);
         for (int round = -1; round < 20; ++round) {
             for (int pos = 0; pos < N; ++pos) {
