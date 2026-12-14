@@ -4,7 +4,7 @@
 
 [DeltaNet production candidate](dn-release.md) covers dispatch, parity and controlled timings. The [prototype study](dn-q5.md) covers the Q5_Kr16 T1 kernel, matched decode positions, long-context retrieval and AC versus battery measurements.
 
-[Q6_K vocabulary projection](q6-head.md) compares three exact CPU variants and measures full-model decode.
+[Q6_Kr16 head prefetch](q6-prefetch.md) measures the paired T1 kernel on captured data and matched decode positions. The [initial head study](q6-head.md) covers the original capture and three earlier variants.
 
 [PR 3416 dispatch verification](iq3-dispatch.md) identifies the active IQ3_S path and profiles the next projections.
 

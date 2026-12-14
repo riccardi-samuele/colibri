@@ -2,6 +2,8 @@
 
 The native CPU head is **Q6_Kr16** (type 67). The GGML call received one 2,048-element FP32 input and produced 248,320 logits. The matrix contains 417,177,600 bytes. This confirms the dispatch for the [projection profile](iq3-dispatch.md) on the linked IQ3_XXS checkpoint. The profile's 10.020 ms/forward was a separate run.
 
+See the [prefetch follow-up](q6-prefetch.md) for a subsequent candidate and the updated decision.
+
 ## Replay against the unmodified engine
 
 The capture build exported the matrix once and recorded inputs immediately before the GGML call. Each prompt had two prefill forwards. The first projection had no corresponding sample. A naive one-to-one replay failed on the first row even for stock. Matching the last prefill projection and all 79 decode projections per request resolved it. The entire sampled logit file matched the earlier unmodified parent dump byte for byte (SHA-256 `123bc0ae27c22dc53acce1cca05e2d192b6c3e4eff3861fc5f370630e1ca3d81`).
