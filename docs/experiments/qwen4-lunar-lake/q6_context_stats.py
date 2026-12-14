@@ -10,11 +10,11 @@ from dn_session_stats import TEXT
 from omp_stats import check_env
 
 
-def parse(rows,log,size):
+def parse(rows,log,size,order=ORDER):
     check_env(log,'200000')
     traces = re.findall(r'^\[hq\] mode=(\d+) calls=(\d+) seconds=([\d.]+)$',log,re.M)
     samples = [json.loads(line) for line in log.splitlines() if line.startswith('{"at":')]
-    if len(rows)!=len(ORDER) or ''.join(t[0] for t in traces)!=ORDER:
+    if len(rows)!=len(order) or ''.join(t[0] for t in traces)!=order:
         raise ValueError('Missing responses or unexpected dispatch')
     expected = rows[0]['sha'] if size else TEXT
     prompt = rows[0]['prompt_tokens']

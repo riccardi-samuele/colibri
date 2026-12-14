@@ -16,7 +16,7 @@ TRIPLES = ('025','250','502','520','205','052')
 ORDER = '9'+''.join(TRIPLES)
 
 
-def run(c, model, size, smoke=False):
+def run(c, model, size, smoke=False, order=ORDER):
     os.sched_setaffinity(0,range(4))
     sys.path.insert(0,str(c))
     from openai_server import Engine, render_chat_qwen4
@@ -30,7 +30,7 @@ def run(c, model, size, smoke=False):
     env = dict(os.environ,OMP_NUM_THREADS='4',GOMP_SPINCOUNT='200000',OMP_DISPLAY_ENV='VERBOSE',
                COLI_LOOKUP='0',Q38_MTP='0',COLI_NO_OMP_TUNE='1',Q38_ILV16='1',Q38_KV='f16',
                COLI_VULKAN='0',COLI_PREFIX_STORE='0',Q38_PREFIX_DISK='0',COLI_PARK_MIN='1048576',
-               COLI_TIMERS='0',Q38_MAXT=str(size*1024+512 if size else 2048),DN_ORDER=ORDER)
+               COLI_TIMERS='0',Q38_MAXT=str(size*1024+512 if size else 2048),DN_ORDER=order)
     for k in ('DUMP','OMP_PLACES','OMP_PROC_BIND','OMP_WAIT_POLICY','OMP_DYNAMIC','OMP_THREAD_LIMIT',
               'Q38_ROUTER_AVX2','Q38_QSA_CACHE','Q38_DN_Q5_T1','COLI_ENV_STRICT'):
         env.pop(k,None)
@@ -42,7 +42,7 @@ def run(c, model, size, smoke=False):
         sampler = threading.Thread(target=monitor,args=(stop,))
         sampler.start()
         try:
-            for i,mode in enumerate(ORDER[:1] if smoke else ORDER):
+            for i,mode in enumerate(order[:1] if smoke else order):
                 parts = []
                 before = counters(server.process.pid)
                 start = time.monotonic()
