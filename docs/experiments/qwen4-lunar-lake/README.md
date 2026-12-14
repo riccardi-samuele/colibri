@@ -4,6 +4,8 @@
 
 [DeltaNet production candidate](dn-release.md) covers dispatch, parity and controlled timings. The [prototype study](dn-q5.md) covers the Q5_Kr16 T1 kernel, matched decode positions, long-context retrieval and AC versus battery measurements.
 
+[Repeated Q6 T1 measurements](q6-repeat.md) include three independent engines and stock-only controls.
+
 [Q6 context results](q6-context.md) compare stock, simple T1 and paired T1 decode from 35 to 32,772 prompt tokens.
 
 [Q6_Kr16 head prefetch](q6-prefetch.md) measures the paired T1 kernel on captured data and matched decode positions. The [initial head study](q6-head.md) covers the original capture and three earlier variants.
