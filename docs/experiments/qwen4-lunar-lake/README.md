@@ -4,6 +4,8 @@
 
 [DeltaNet production candidate](dn-release.md) covers dispatch, parity and controlled timings. The [prototype study](dn-q5.md) covers the Q5_Kr16 T1 kernel, matched decode positions, long-context retrieval and AC versus battery measurements.
 
+[Q6 calibration and CPU affinity](q6-scale.md) measures 32 team and build combinations across two passes and reproduces cross-team profile reuse.
+
 [Cross-host Q6 results](q6-host.md) show why the T1 patch stays experimental on AVX2.
 
 [Sustained 32K recheck](q6-recheck.md) separates projection savings from changes in the rest of decode.
