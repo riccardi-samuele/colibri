@@ -22,7 +22,7 @@ def replace(path, old, new):
     path.write_text(text.replace(old, new))
 
 
-def build(out):
+def build(out, compile_engine=True):
     out.mkdir()
     with subprocess.Popen(["git", "archive", REV, "c"], stdout=subprocess.PIPE, cwd=ROOT) as p:
         subprocess.run(["tar", "-xf", "-"], stdin=p.stdout, cwd=out, check=True)
@@ -58,7 +58,8 @@ def build(out):
     marker = "    q38_spec_end(m, &spec);"
     replace(source, marker, marker + """
     if (g_dump) { if (fclose(g_dump)) abort(); g_dump = NULL; }""")
-    subprocess.run(["make", "ARCH=native", "qwen38"], cwd=engine, check=True, stdout=sys.stderr)
+    if compile_engine:
+        subprocess.run(["make", "ARCH=native", "qwen38"], cwd=engine, check=True, stdout=sys.stderr)
 
 
 def run(out, model, size, tokens):

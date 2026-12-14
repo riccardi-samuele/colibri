@@ -58,6 +58,8 @@ def summarize(rows):
 
 if __name__ == "__main__":
     root = Path(sys.argv[1])
+    if (root / "c" / "qwen38_core.h").is_file() and "index_by_weight" in (root / "c" / "qwen38_core.h").read_text():
+        from iq3_packed import ARMS
     all_rows = []
     for k in map(int, sys.argv[2:] or (4, 8, 32)):
         rows = verify(root, k)
