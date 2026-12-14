@@ -1,5 +1,6 @@
 """Check the GCC trace gates with synthetic records."""
 import unittest
+from omp_r16_stats import parse
 from omp_stats import check_env, trace, phases, PHASES, rate
 
 
@@ -27,3 +28,11 @@ class TraceTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_env(log,'0')
         self.assertEqual(rate([{'decode':5},{'decode':15}]),7.9)
+
+    def test_shapes(self):
+        block = '[r16] Q5_Kr16 2048 8192 30889 1.0\n[r16-end]\n'
+        self.assertEqual(len(parse(block*4)),4)
+        for bad in (block*3,block.replace('30889','79')*4,
+                    block*3+block.replace('8192','4096'),block.replace('1.0','nan')*4):
+            with self.assertRaises(ValueError):
+                parse(bad)
