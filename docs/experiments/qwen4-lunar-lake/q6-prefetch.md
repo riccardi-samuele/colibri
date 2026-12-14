@@ -1,5 +1,7 @@
 # Q6_Kr16 vocabulary projection and prefetch on Lunar Lake
 
+The [follow-up context study](q6-context.md) tests both T1 variants in the full model through 32K.
+
 **The paired T1 kernel reduced median matched head time by 28.4% and forward time by 2.83%.** The larger whole-request change is confounded by host load.
 
 ## Scope
