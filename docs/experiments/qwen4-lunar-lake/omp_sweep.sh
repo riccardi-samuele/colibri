@@ -6,7 +6,12 @@ dir=$(dirname "$0")
 mkdir "${3:?provide a new output directory}"
 unset OMP_WAIT_POLICY OMP_DYNAMIC OMP_THREAD_LIMIT
 i=0
-for spin in default 0 20000 200000 200000 20000 0 default; do
+case ${4:-sweep} in
+    sweep) order=(default 0 20000 200000 200000 20000 0 default) ;;
+    confirm) order=(1 200000 200000 1 200000 1 1 200000) ;;
+    *) exit 2 ;;
+esac
+for spin in "${order[@]}"; do
     unset GOMP_SPINCOUNT
     if [[ $spin != default ]]; then export GOMP_SPINCOUNT=$spin; fi
     echo "$i $spin" >>"$3/order"

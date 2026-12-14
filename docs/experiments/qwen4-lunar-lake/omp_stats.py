@@ -8,6 +8,7 @@ import subprocess
 from dn_session_stats import records
 
 ORDER = ['default','0','20000','200000','200000','20000','0','default']
+CONFIRM = ['1','200000','200000','1','200000','1','1','200000']
 PHASES = ['routed-expert','resident-mm','lm-head','shared-expert','deltanet',
           'dn-recur','qsa-index','qsa-attn','ple','expert-read']
 
@@ -32,18 +33,23 @@ def summary(rows):
             sum(r['major'] for r in rows))]+[sorted(sources)]
 
 
-def sweep(root):
-    if (root/'order').read_text().splitlines()!=[f'{i} {s}' for i,s in enumerate(ORDER)]:
+def sweep(root, order=ORDER):
+    if (root/'order').read_text().splitlines()!=[f'{i} {s}' for i,s in enumerate(order)]:
         raise ValueError('Unexpected process order')
     result = []
     print('spin, pooled TPS, median TPS, MHz, cores, queue/wall, C, W, major faults, AC')
-    for i,spin in enumerate(ORDER):
+    for i,spin in enumerate(order):
         check_env((root/f'{i}.err').read_text(),spin)
         rows = records(root,i,'0000',False)[1:]
         print(i,spin,summary(rows))
         result.append(rows)
-    for i in range(4):
-        print('pooled',ORDER[i],summary(result[i]+result[7-i]))
+    for label in dict.fromkeys(order):
+        print('pooled',label,summary([r for k,group in zip(order,result) if k==label for r in group]))
+    if order==CONFIRM:
+        for i in (0,4):
+            a,b = [rate([r for k,g in zip(order[i:i+4],result[i:i+4]) if k==v for r in g])
+                   for v in ('1','200000')]
+            print('change %',100*(b/a-1))
     return result
 
 
@@ -120,10 +126,12 @@ def profile(root,spin):
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root',type=Path)
-    parser.add_argument('--profile',action='store_true')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--profile',action='store_true')
+    modes.add_argument('--confirm',action='store_true')
     args = parser.parse_args()
     if args.profile:
         for spin in ['default','0','200000']:
             profile(args.root,spin)
     else:
-        sweep(args.root)
+        sweep(args.root,CONFIRM if args.confirm else ORDER)
