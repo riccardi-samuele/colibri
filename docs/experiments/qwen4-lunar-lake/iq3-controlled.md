@@ -73,3 +73,58 @@ done
 ```
 
 For each run, shape and arm, match by round and take the median of 100 × (1 − arm time / file time).
+
+## Whole-model layout screen and rejection
+
+The [4K shadow experiment](iq3_packed.py) uses a separate build, original prefill and three copies of the observed IQ3_S weights. Alternate buffers are accessible only to the grouped decode call. No alternate bytes are installed in generic model slots. Selection uses the cold decode trace, so it assumes foreknowledge of subsequent requests. All three arms in this experiment share the extra allocation. Compare them only within this experiment.
+
+| 4,099 tokens | Pooled TPS | Wins over file rows | Median routed ms | Median resident ms |
+|---|---:|---:|---:|---:|
+| File rows | 8.136 | — | 38.733 | 37.178 |
+| Existing R16 | 10.690 | 6/6 | 22.788 | 31.640 |
+| Offset with two chains | 10.040 | 5/6 | 25.029 | 33.837 |
+
+All three logit captures matched the earlier 4K hash. The existing R16 arm gained 31.39% pooled and 25.92% by median paired change. It also benefited from variation in unrelated resident work. Building both alternate copies for 6,417 matrices took 6.329 s and 6.76 GiB extra. System swap-outs rose by about 3.4 GiB through warmup. Memory placement and first touch also differed. These conditions rule out adopting the measured gain as a production estimate. The two-copy screen stopped at 4K.
+
+The [single-representation test](iq3_admit.py) selected existing R16 only for IQ3_S at expert admission in a disposable upstream build. That selection also affects prefill. Both arms ran the same five short prompts of 80 generated tokens with DUMP enabled. All 248,320 logits in each first row differed, with maximum absolute errors of 2.26 to 4.29. Four of five generated text hashes differed. The first divergence precedes single-token decode. A byte-exact converter and single-activation equivalence do not imply equivalence of the full multi-row path. The earlier success applies only when keeping the original prefill path. No R16 admission change belongs in the upstream submission.
+
+A follow-up should capture the first differing layer and projection before trying to change format selection. For a decode-only promotion policy, require exact prefill after the next user message, a measured hit-rate break-even including conversion, a memory budget, safe eviction and live rollback. Avoid retaining two alternate buffers on this 32 GB laptop.
+
+## Faster packing in isolation
+
+[The converter change](https://github.com/riccardi-samuele/colibri/commit/33f6d03d12018f3bac67931b119e9a39676d85d8) handles four codes at once. It preserves the selection policy and output format. The existing Qwen36 paths that request grown codes can call this packer. Qwen4's default file-row path does not use this conversion. The [paired harness](iq3_pack.c) compiles separate objects from clean and patched upstream headers. Each timing covers 256 matrices, 110 MiB input and 138 MiB output. The buffers are allocated before timing. Each shape gets one warmup per arm and 12 alternating AB/BA pairs. Every sweep after initialization checks all packed bytes, outside timing.
+
+| Build and run | Width | Before median ms | After median ms | Median paired time saved |
+|---|---:|---:|---:|---:|
+| Native 1 | 2048 | 92.32 | 26.13 | 72.11% |
+| Native 1 | 512 | 86.69 | 25.55 | 71.88% |
+| Native 2 | 2048 | 79.75 | 17.46 | 77.40% |
+| Native 2 | 512 | 83.70 | 17.85 | 78.34% |
+| x86-64-v3 | 2048 | 91.88 | 25.92 | 73.23% |
+| x86-64-v3 | 512 | 77.75 | 17.43 | 76.91% |
+
+All 72 timed pairs favored the new packing code. The instrumented candidate also passed ASan and UBSan against the original reference. The focused R16 tests passed at 1, 4 and 8 threads in both builds. A separate build with the endian macro undefined exercised the portable sign construction on the same little-endian host. No physical big-endian machine was tested. Strict GLM checks passed at 32/32 teacher-forced positions and 20/20 greedy tokens. All 17 GLM harness tests passed. The full project test suite was not run.
+
+For a second parity check, both builds used the same disposable IQ3_S admission override. Only the packer differed. All 400 × 248,320 logits matched byte for byte (SHA-256 `e03c9e25529fa9eeb3eee26b8b4c3d37919b992f3042377d1ad5c73db667599e`). This confirms parity against existing R16 on those prompts. The default-versus-R16 failure above still applies. The instrumented token rates include DUMP and are excluded from throughput claims.
+
+### Reproduce the packing comparison
+
+Use the stock export above. Run the following from the fork with the experiment scripts available. The patch applies to dev independently of the Qwen4 experiments.
+
+```bash
+set -eu
+d=docs/experiments/qwen4-lunar-lake
+mkdir "$RUN/patched"
+git archive 5e609dfb0e9273c095425664ce6f84eef11d8193 c | tar -xf - -C "$RUN/patched"
+git show --format= 33f6d03d12018f3bac67931b119e9a39676d85d8 | (cd "$RUN/patched" && git apply -)
+for arch in native x86-64-v3; do
+    gcc -O3 -march="$arch" -fopenmp -I"$RUN/stock/c" -DIQ3_REFERENCE \
+        -c "$d/iq3_pack.c" -o "$RUN/ref.o"
+    gcc -O3 -march="$arch" -fopenmp -I"$RUN/patched/c" \
+        "$d/iq3_pack.c" "$RUN/ref.o" -lm -o "$RUN/pack"
+    OMP_NUM_THREADS=4 OMP_PLACES=cores OMP_PROC_BIND=close taskset -c 0-3 \
+        "$RUN/pack" "$SHARD" 3600550176 1467880224 > "$RUN/$arch.csv"
+done
+```
+
+For the high-memory shadow experiment, use a separate new output directory and replace iq3_cross.py with iq3_packed.py in the build and size 4 commands. Pass the new directory and 4 to iq3_analysis.py. For the disposable admission screen run iq3_admit.py on a fresh exported c directory, build qwen38 with ARCH=native and run decode_probe.py in ref mode twice with LAB_IQ3 set to 0 then 1. Use distinct usage and DUMP paths. Never enable the lab admission override for production.
