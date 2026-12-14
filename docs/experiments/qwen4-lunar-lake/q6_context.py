@@ -16,7 +16,7 @@ TRIPLES = ('025','250','502','520','205','052')
 ORDER = '9'+''.join(TRIPLES)
 
 
-def run(c, model, size, smoke=False, order=ORDER):
+def run(c, model, size, smoke=False, order=ORDER, stop_after=None):
     os.sched_setaffinity(0,range(4))
     sys.path.insert(0,str(c))
     from openai_server import Engine, render_chat_qwen4
@@ -58,6 +58,8 @@ def run(c, model, size, smoke=False, order=ORDER):
                     raise ValueError((i,stats,sha))
                 print(json.dumps(dict(stats,i=i,mode=mode,start=start,end=end,cpu=cpu,wait=wait,
                                       major=major,sha=sha,size=size)),flush=True)
+                if stop_after and stop_after(i,stats):
+                    break
         finally:
             stop.set()
             sampler.join()

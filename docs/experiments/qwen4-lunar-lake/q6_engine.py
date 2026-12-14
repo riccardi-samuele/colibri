@@ -11,7 +11,10 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('out',type=Path)
 parser.add_argument('mode',type=int,choices=(0,2,3,4,5,6,7),help='0 selects the three-way context experiment')
 parser.add_argument('--arch',choices=('native','x86-64-v3','x86-64'),default='native')
+parser.add_argument('--inline-t1',action='store_true',help='toggle T1 within upstream Q6 dispatch')
 args = parser.parse_args()
+if args.inline_t1 and args.mode:
+    parser.error('--inline-t1 requires mode 0')
 root = args.out.resolve()
 root.mkdir(mode=0o700)
 with subprocess.Popen(['git','archive',REVS['base'],'c'],stdout=subprocess.PIPE) as git:
@@ -20,14 +23,27 @@ with subprocess.Popen(['git','archive',REVS['base'],'c'],stdout=subprocess.PIPE)
         raise RuntimeError('Export failed')
 c = root/'c'
 here = Path(__file__).resolve().parent
-for name in ['q6_pair.h','q6_prefetch.h']:
-    shutil.copyfile(here/name,c/name)
-subprocess.run([sys.executable,'-B',here/'q6_prefetch.py',c,c/'q6_generated.h'],check=True)
+if args.inline_t1:
+    quant = c/'ggml_quants.h'
+    signature = 'GQ_R16H_FN gq_r16h_q6_k(GQ_R16H_ARGS) {'
+    block = '        const uint8_t *o = grp + (int64_t)b * 3360;'
+    text = quant.read_text()
+    kernel = text[text.index(signature):text.index('GQ_R16H_FN gq_r16h_q3_k(')]
+    if kernel.count(block)!=1:
+        raise ValueError('Unexpected block layout')
+    replace(quant,kernel,'static int hq_prefetch;\n'+kernel.replace(block,block+'''
+        if(hq_prefetch && b+1<I/256)
+            for(int i=0;i<3360;i+=64)
+                _mm_prefetch((const char *)o+3360+i,_MM_HINT_T1);'''))
+else:
+    for name in ['q6_pair.h','q6_prefetch.h']:
+        shutil.copyfile(here/name,c/name)
+    subprocess.run([sys.executable,'-B',here/'q6_prefetch.py',c,c/'q6_generated.h'],check=True)
 header,source = c/'qwen38_core.h',c/'qwen38.c'
 marker = 'static void q38_weight_matmul(float *y,const float *x,const Q38Weight *weight,'
-replace(header,marker,'''#ifdef GQ_R16_AVX2
-#include "q6_pair.h"
-#include "q6_prefetch.h"
+includes = '' if args.inline_t1 else '#include "q6_pair.h"\n#include "q6_prefetch.h"'
+replace(header,marker,f'''#ifdef GQ_R16_AVX2
+{includes}
 static int hq_decode, hq_trial, hq_count;
 static double hq_elapsed;
 #endif
@@ -44,13 +60,27 @@ if not args.mode:
                 }
                 free(other);
             }else if(hq_trial)hq_compare(hq_trial,y,x,weight->data);'''
+trial += '\n            else if(gq_matmul(y,x,weight->data,weight->gq_type,S,I,O))abort();'
+if args.inline_t1:
+    trial = '''
+            if(hq_trial==9){
+                float *other=malloc(O*sizeof(float));
+                if(!other || gq_matmul(y,x,weight->data,weight->gq_type,S,I,O))abort();
+                hq_prefetch=1;
+                if(gq_matmul(other,x,weight->data,weight->gq_type,S,I,O)
+                   || memcmp(y,other,O*sizeof(float)))abort();
+                free(other);
+            }else{
+                hq_prefetch=hq_trial==2;
+                if(gq_matmul(y,x,weight->data,weight->gq_type,S,I,O))abort();
+            }
+            hq_prefetch=0;'''
 marker = '        if(gq_matmul(y,x,(const uint8_t*)weight->data,weight->gq_type,S,I,O)){'
 replace(header,marker,'''
 #ifdef GQ_R16_AVX2
-        if(hq_decode && O==HQ_O && I==HQ_I && S==1 && weight->gq_type==GQ_Q6_K_R16){
+        if(hq_decode && O==248320 && I==2048 && S==1 && weight->gq_type==GQ_Q6_K_R16){
             double t=now_s();
             TRIAL
-            else if(gq_matmul(y,x,weight->data,weight->gq_type,S,I,O))abort();
             hq_elapsed+=now_s()-t;
             hq_count++;
             return;
@@ -60,6 +90,8 @@ replace(header,marker,'''
 marker='    Q38Spec spec=q38_spec_begin(m,ids,np);'
 sequence = 'getenv("DN_ORDER")'
 allowed,selection,report = '0259',"seq[turn++]-'0'",'hq_trial'
+if args.inline_t1:
+    allowed = '029'
 if args.mode:
     sequence = 'getenv("DUMP") ? "44444" : getenv("DN_ORDER")'
     allowed,selection,report = '04',"seq[turn++]=='4'",'4*hq_trial'
