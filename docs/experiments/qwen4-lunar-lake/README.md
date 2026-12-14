@@ -1,5 +1,7 @@
 # Qwen4 on Lunar Lake · Engineering study, 13 December 2026
 
+[OpenMP decode study](omp-decode.md) measures worker synchronization, whole-expert scheduling and the 391 static R16 products per token.
+
 [DeltaNet production candidate](dn-release.md) covers dispatch, parity and controlled timings. The [prototype study](dn-q5.md) covers the Q5_Kr16 T1 kernel, matched decode positions, long-context retrieval and AC versus battery measurements.
 
 [Q6_K vocabulary projection](q6-head.md) compares three exact CPU variants and measures full-model decode.
