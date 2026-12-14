@@ -1,5 +1,6 @@
 """Instrument a disposable upstream CPU export for DeltaNet decode experiments."""
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from iq3_calls import REVS
@@ -39,7 +40,9 @@ TRACE = r"""
 
 
 def build(root, helpers, body, begin='', end=''):
-    root.mkdir()
+    root.mkdir(mode=0o700)
+    if helpers == CAPTURE and shutil.disk_usage(root).free < 1100*1024**2:
+        raise OSError('Capture needs at least 1100 MiB for export, weights, vectors and logits')
     with subprocess.Popen(['git', 'archive', REVS['base'], 'c'], stdout=subprocess.PIPE) as git:
         subprocess.run(['tar', '-xf', '-'], cwd=root, stdin=git.stdout, check=True)
         if git.wait():

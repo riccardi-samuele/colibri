@@ -22,10 +22,10 @@ def build(root):
             raise RuntimeError('Copy failed')
     source = out/'c/qwen38.c'
     marker = '        lo = q38_spec_step(m, &spec, tk, np+s, q->max_tok-1-s);'
-    replace(source, marker, '''
+    replace(source, marker, r'''
         const char *plan=getenv("DN_STEPS");
-        int idx=(lab_request-1)*79+s;
-        if(!plan || idx>=(int)strlen(plan)) abort();
+        const size_t idx=(size_t)(lab_request-1)*79+s;
+        if(!plan || idx>=strlen(plan) || (plan[idx]!='0' && plan[idx]!='4')) abort();
         lab_mode=plan[idx]-'0';
         double pair_start=lab_seconds;
         int calls_start=lab_calls;
@@ -35,6 +35,12 @@ def build(root):
         if(lab_calls-calls_start!=14) abort();
         fprintf(stderr,"[step] %d %d %d %.9f %.9f\n",lab_request,s,lab_mode,elapsed,lab_seconds-pair_start);
 ''')
+    marker = '    lab_mode=seq[lab_request++]-\'0\';'
+    replace(source, marker, r'''
+    const char *steps=getenv("DN_STEPS");
+    if(q->max_tok!=80 || !steps || strlen(steps)!=79*strlen(seq) ||
+       strspn(steps,"04")!=strlen(steps)) abort();
+''' + marker)
     subprocess.run(['make','ARCH=native','qwen38'],cwd=out/'c',check=True)
 
 
