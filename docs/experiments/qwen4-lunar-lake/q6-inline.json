@@ -1,0 +1,305 @@
+{
+  "seconds": 936.4033381797955,
+  "requests": 120,
+  "peak_rss_gb": 8.95,
+  "ac": [
+    1
+  ],
+  "faults": 0,
+  "pooled": {
+    "stock": {
+      "tps": 9.980473615182008,
+      "median": 9.87,
+      "head": 10.309846528164558,
+      "mhz": 2385.0077125153666,
+      "queue": 0.026524665720189702
+    },
+    "trial": {
+      "tps": 10.36452493959301,
+      "median": 10.0505,
+      "head": 7.811376435443038,
+      "mhz": 2414.417734000985,
+      "queue": 0.019375135321781232
+    },
+    "tps_pct": 3.8480270498064906,
+    "head_pct": -24.233824295019033,
+    "matched": true
+  },
+  "similar": {
+    "stock": {
+      "tps": 10.007409699458607,
+      "median": 9.8295,
+      "head": 10.33266566574367,
+      "mhz": 2397.7543740871906,
+      "queue": 0.023993958407046836
+    },
+    "trial": {
+      "tps": 10.296456178707588,
+      "median": 10.0495,
+      "head": 7.866474900712025,
+      "mhz": 2406.1387549822093,
+      "queue": 0.020140360785193923
+    },
+    "tps_pct": 2.888324630744532,
+    "head_pct": -23.867904418972085,
+    "matched": true
+  },
+  "crossovers": {
+    "count": 20,
+    "matched": 16,
+    "faster": 18,
+    "head_faster": 20,
+    "median_tps_pct": 2.8080860178422262,
+    "median_head_pct": -23.35075229214142
+  },
+  "controls": {
+    "count": 10,
+    "matched": 8,
+    "faster": 7,
+    "head_faster": 6,
+    "median_tps_pct": 1.4282517722390087,
+    "median_head_pct": -1.07553536108555
+  },
+  "blocks": [
+    {
+      "cycle": 1,
+      "sequence": "0220",
+      "matched": true,
+      "tps_pct": 3.745969606927013,
+      "head_pct": -27.042853650239895,
+      "mhz_pct": 0.5197953053593052
+    },
+    {
+      "cycle": 1,
+      "sequence": "2002",
+      "matched": true,
+      "tps_pct": -0.6958893862860416,
+      "head_pct": -22.82670353299666,
+      "mhz_pct": 4.767081258490036
+    },
+    {
+      "cycle": 1,
+      "sequence": "AAAA",
+      "matched": false,
+      "tps_pct": 15.20587646850251,
+      "head_pct": -8.755204490551327,
+      "mhz_pct": 18.050250729509298
+    },
+    {
+      "cycle": 2,
+      "sequence": "2002",
+      "matched": false,
+      "tps_pct": 9.74278721987818,
+      "head_pct": -27.565721602723425,
+      "mhz_pct": 12.714685620331089
+    },
+    {
+      "cycle": 2,
+      "sequence": "AAAA",
+      "matched": true,
+      "tps_pct": 4.316498610515573,
+      "head_pct": -2.893292028611083,
+      "mhz_pct": 3.071269934632337
+    },
+    {
+      "cycle": 2,
+      "sequence": "0220",
+      "matched": false,
+      "tps_pct": -0.6224284730406593,
+      "head_pct": -22.13574159711744,
+      "mhz_pct": -5.641094724456752
+    },
+    {
+      "cycle": 3,
+      "sequence": "AAAA",
+      "matched": false,
+      "tps_pct": 16.20769857634141,
+      "head_pct": -7.654595019760746,
+      "mhz_pct": 22.88030178388558
+    },
+    {
+      "cycle": 3,
+      "sequence": "0220",
+      "matched": true,
+      "tps_pct": 3.2968940794555257,
+      "head_pct": -20.032444807977623,
+      "mhz_pct": -2.630595097332178
+    },
+    {
+      "cycle": 3,
+      "sequence": "2002",
+      "matched": true,
+      "tps_pct": 2.7674330630005795,
+      "head_pct": -25.17756571026071,
+      "mhz_pct": 0.27043323429449817
+    },
+    {
+      "cycle": 4,
+      "sequence": "0220",
+      "matched": true,
+      "tps_pct": 2.139975834147556,
+      "head_pct": -25.271724680482322,
+      "mhz_pct": -0.7939142023828061
+    },
+    {
+      "cycle": 4,
+      "sequence": "2002",
+      "matched": true,
+      "tps_pct": 2.4544528896425444,
+      "head_pct": -22.16083194041546,
+      "mhz_pct": 1.0117913007120727
+    },
+    {
+      "cycle": 4,
+      "sequence": "AAAA",
+      "matched": true,
+      "tps_pct": 0.9733476560153331,
+      "head_pct": -3.3286620420645785,
+      "mhz_pct": -2.374765776102883
+    },
+    {
+      "cycle": 5,
+      "sequence": "2002",
+      "matched": false,
+      "tps_pct": 8.554881634621324,
+      "head_pct": -23.14270658917713,
+      "mhz_pct": -2.2521191579348843
+    },
+    {
+      "cycle": 5,
+      "sequence": "AAAA",
+      "matched": true,
+      "tps_pct": -0.8405857097048997,
+      "head_pct": 2.161607448713365,
+      "mhz_pct": -1.7112532018011883
+    },
+    {
+      "cycle": 5,
+      "sequence": "0220",
+      "matched": true,
+      "tps_pct": 9.227461159420303,
+      "head_pct": -27.87772271870449,
+      "mhz_pct": 1.7082518383266354
+    },
+    {
+      "cycle": 6,
+      "sequence": "AAAA",
+      "matched": true,
+      "tps_pct": 3.8116225180259145,
+      "head_pct": 0.7684859524166754,
+      "mhz_pct": -0.5853256865074319
+    },
+    {
+      "cycle": 6,
+      "sequence": "0220",
+      "matched": true,
+      "tps_pct": 3.1189635652492997,
+      "head_pct": -22.92361502992737,
+      "mhz_pct": 0.2918901175664068
+    },
+    {
+      "cycle": 6,
+      "sequence": "2002",
+      "matched": true,
+      "tps_pct": 2.848738972683873,
+      "head_pct": -22.9826983160909,
+      "mhz_pct": 0.11313648652018227
+    },
+    {
+      "cycle": 7,
+      "sequence": "0220",
+      "matched": true,
+      "tps_pct": 3.1357810963319688,
+      "head_pct": -23.27116791890801,
+      "mhz_pct": 1.0149316089452354
+    },
+    {
+      "cycle": 7,
+      "sequence": "2002",
+      "matched": true,
+      "tps_pct": 1.9416257701834416,
+      "head_pct": -23.430336665374828,
+      "mhz_pct": -0.65966225146179
+    },
+    {
+      "cycle": 7,
+      "sequence": "AAAA",
+      "matched": true,
+      "tps_pct": 1.184177405767417,
+      "head_pct": -1.137157645325404,
+      "mhz_pct": 0.38707235476689306
+    },
+    {
+      "cycle": 8,
+      "sequence": "2002",
+      "matched": true,
+      "tps_pct": 2.751928439975204,
+      "head_pct": -22.311876051511405,
+      "mhz_pct": 1.5958331660548941
+    },
+    {
+      "cycle": 8,
+      "sequence": "AAAA",
+      "matched": true,
+      "tps_pct": 1.6723261387106003,
+      "head_pct": 1.5638014445617632,
+      "mhz_pct": 0.396071699637246
+    },
+    {
+      "cycle": 8,
+      "sequence": "0220",
+      "matched": true,
+      "tps_pct": 1.094408340251185,
+      "head_pct": -23.57928100748068,
+      "mhz_pct": -1.2048487240180816
+    },
+    {
+      "cycle": 9,
+      "sequence": "AAAA",
+      "matched": true,
+      "tps_pct": -1.271351706672097,
+      "head_pct": 1.2090982593041755,
+      "mhz_pct": -0.49699211551877953
+    },
+    {
+      "cycle": 9,
+      "sequence": "0220",
+      "matched": true,
+      "tps_pct": 2.581489572110529,
+      "head_pct": -23.048557596596098,
+      "mhz_pct": -0.6764327160351913
+    },
+    {
+      "cycle": 9,
+      "sequence": "2002",
+      "matched": true,
+      "tps_pct": 2.338934638481782,
+      "head_pct": -24.04005245986567,
+      "mhz_pct": -0.7468169201280905
+    },
+    {
+      "cycle": 10,
+      "sequence": "0220",
+      "matched": false,
+      "tps_pct": 14.336007999851397,
+      "head_pct": -30.002456126262523,
+      "mhz_pct": 14.851777562927504
+    },
+    {
+      "cycle": 10,
+      "sequence": "2002",
+      "matched": true,
+      "tps_pct": 3.370448965924977,
+      "head_pct": -26.14272384630285,
+      "mhz_pct": 0.018734027099820416
+    },
+    {
+      "cycle": 10,
+      "sequence": "AAAA",
+      "matched": true,
+      "tps_pct": -1.430849572088555,
+      "head_pct": -1.013913076845696,
+      "mhz_pct": -1.474942977092697
+    }
+  ]
+}

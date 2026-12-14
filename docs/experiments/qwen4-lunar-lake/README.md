@@ -4,6 +4,8 @@
 
 [DeltaNet production candidate](dn-release.md) covers dispatch, parity and controlled timings. The [prototype study](dn-q5.md) covers the Q5_Kr16 T1 kernel, matched decode positions, long-context retrieval and AC versus battery measurements.
 
+[Sustained inline Q6 T1](q6-inline.md) measures the prefetch hint in the original AVX2 dispatch across 120 timed requests.
+
 [Repeated Q6 T1 measurements](q6-repeat.md) include three independent engines and stock-only controls.
 
 [Q6 context results](q6-context.md) compare stock, simple T1 and paired T1 decode from 35 to 32,772 prompt tokens.
