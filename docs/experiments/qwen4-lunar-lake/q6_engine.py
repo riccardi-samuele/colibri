@@ -12,7 +12,10 @@ parser.add_argument('out',type=Path)
 parser.add_argument('mode',type=int,choices=(0,2,3,4,5,6,7),help='0 selects the three-way context experiment')
 parser.add_argument('--arch',choices=('native','x86-64-v3','x86-64'),default='native')
 parser.add_argument('--inline-t1',action='store_true',help='toggle T1 within upstream Q6 dispatch')
+parser.add_argument('--compare-patch',action='store_true',help='compare both compiled Q6 kernels')
 args = parser.parse_args()
+if args.compare_patch:
+    args.inline_t1 = True
 if args.inline_t1 and args.mode:
     parser.error('--inline-t1 requires mode 0')
 root = args.out.resolve()
@@ -31,7 +34,20 @@ if args.inline_t1:
     kernel = text[text.index(signature):text.index('GQ_R16H_FN gq_r16h_q3_k(')]
     if kernel.count(block)!=1:
         raise ValueError('Unexpected block layout')
-    replace(quant,kernel,'static int hq_prefetch;\n'+kernel.replace(block,block+'''
+    if args.compare_patch:
+        subprocess.run(['git','apply',here/'q6-t1.patch'],cwd=root,check=True)
+        changed = quant.read_text()
+        candidate = changed[changed.index(signature):changed.index('GQ_R16H_FN gq_r16h_q3_k(')]
+        if candidate==kernel or changed.replace(candidate,kernel)!=text:
+            raise ValueError('Patch must change only the Q6 kernel')
+        name = 'gq_r16h_q6_k'
+        replace(quant,candidate,'static int hq_prefetch;\n'+kernel+candidate.replace(name,name+'_t1'))
+        rows = 'GQ_R16H_ROWS_FN('+name+')'
+        replace(quant,rows,rows+'\nGQ_R16H_ROWS_FN('+name+'_t1)')
+        call = name+'_rows(ys, ystride, grp, xq, dx, xs, I, n);'
+        replace(quant,call,'if (hq_prefetch) '+call.replace(name,name+'_t1')+' else '+call)
+    else:
+        replace(quant,kernel,'static int hq_prefetch;\n'+kernel.replace(block,block+'''
         if(hq_prefetch && b+1<I/256)
             for(int i=0;i<3360;i+=64)
                 _mm_prefetch((const char *)o+3360+i,_MM_HINT_T1);'''))

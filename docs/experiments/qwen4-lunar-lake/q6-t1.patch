@@ -1,0 +1,11 @@
+--- a/c/ggml_quants.h
++++ b/c/ggml_quants.h
+@@ -3511,4 +3511,8 @@
+     for (int b = 0; b < I / 256; b++) {
+         const uint8_t *o = grp + (int64_t)b * 3360;
++        /* Stream the next packed block of the Qwen4 vocabulary projection into L2. */
++        if (S == 1 && I == 2048 && ystride == 248320 && b + 1 < I / 256)
++            for (int i = 0; i < 3360; i += 64)
++                _mm_prefetch((const char *)o + 3360 + i, _MM_HINT_T1);
+         for (int h = 0; h < 2; h++) { __m256 *acc = accs[h];   /* both halves of the block, one after the other */
+         const __m256 dv = GQ_R16H_D(o + 16 * h);
