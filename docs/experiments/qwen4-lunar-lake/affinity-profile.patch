@@ -14,3 +14,25 @@
 +                payload["allowed_cpu_ids"] = allowed
      raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
      return hashlib.sha256(raw).hexdigest()[:20]
+--- a/c/tests/test_autotune.py
++++ b/c/tests/test_autotune.py
+@@ -35,2 +35,19 @@
+ class AutotuneUnitTest(unittest.TestCase):
++    def test_profile_identity_tracks_allowed_cpu_ids(self):
++        from unittest.mock import patch
++        with tempfile.TemporaryDirectory() as root:
++            def key(mask):
++                with patch.object(os, "sched_getaffinity", create=True) as affinity:
++                    if isinstance(mask, OSError):
++                        affinity.side_effect = mask
++                    else:
++                        affinity.return_value = mask
++                    return machine_fingerprint(plan(), root, root)
++
++            with patch.object(os, "cpu_count", return_value=8):
++                self.assertNotEqual(key({0, 1, 2, 3}), key({4, 5, 6, 7}))
++                self.assertEqual(key([3, 0, 2, 1]), key([0, 1, 2, 3]))
++                self.assertEqual(key(set(range(8))), key(OSError()))
++                self.assertNotEqual(key({0, 1, 2, 3}), key(set(range(8))))
++
+     def test_candidates_are_bounded_and_quality_preserving(self):
