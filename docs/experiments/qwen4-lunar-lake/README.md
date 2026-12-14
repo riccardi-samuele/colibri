@@ -1,5 +1,7 @@
 # Qwen4 on Lunar Lake · Engineering study, 13 December 2026
 
+[PR 3416 dispatch verification](iq3-dispatch.md) identifies the active IQ3_S path and profiles the next projections.
+
 [Decode study](decode.md) covers the single-stream CPU path, output parity and the long-context index.
 [Controlled IQ3_S trials](iq3-controlled.md) cover 4K, 8K and 32K decode and the [throughput budget](throughput-budget.md).
 
