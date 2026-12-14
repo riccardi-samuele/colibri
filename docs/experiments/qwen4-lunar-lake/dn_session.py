@@ -52,7 +52,7 @@ def counters(pid):
     return (int(fields[11])+int(fields[12]))/os.sysconf('SC_CLK_TCK'), wait/1e9, int(fields[9])
 
 
-def run(c, model, flag=None):
+def run(c, model, flag=None, bind=False):
     os.sched_setaffinity(0,range(4))
     sys.path.insert(0,str(c))
     from openai_server import Engine, render_chat_qwen4
@@ -65,6 +65,8 @@ def run(c, model, flag=None):
     for key in ('DUMP','OMP_PLACES','OMP_PROC_BIND','Q38_ROUTER_AVX2','Q38_QSA_CACHE',
                 'Q38_DN_Q5_T1','DN_STEPS','COLI_ENV_STRICT'):
         env.pop(key,None)
+    if bind:
+        env.update(OMP_PLACES='cores', OMP_PROC_BIND='close')
     if flag is not None:
         del env['DN_ORDER']
         env.update(COLI_ENV_STRICT='1', Q38_DN_Q5_T1=flag)
@@ -99,6 +101,8 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('engine',type=Path)
     parser.add_argument('model',type=Path)
-    parser.add_argument('--production',choices=('0','1'))
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument('--production',choices=('0','1'))
+    options.add_argument('--bind',action='store_true',help='Bind diagnostic workers to cores')
     args = parser.parse_args()
-    run(args.engine.resolve(), args.model.resolve(), args.production)
+    run(args.engine.resolve(), args.model.resolve(), args.production, args.bind)
