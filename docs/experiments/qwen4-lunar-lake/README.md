@@ -1,6 +1,6 @@
 # Qwen4 on Lunar Lake · Engineering study, 13 December 2026
 
-[DeltaNet QKV and Z](dn-q5.md) covers the Q5_Kr16 T1 kernel, matched decode positions, long-context retrieval and AC versus battery measurements.
+[DeltaNet production candidate](dn-release.md) covers dispatch, parity and controlled timings. The [prototype study](dn-q5.md) covers the Q5_Kr16 T1 kernel, matched decode positions, long-context retrieval and AC versus battery measurements.
 
 [Q6_K vocabulary projection](q6-head.md) compares three exact CPU variants and measures full-model decode.
 

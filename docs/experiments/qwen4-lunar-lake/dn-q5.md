@@ -1,5 +1,7 @@
 # DeltaNet QKV and Z on Lunar Lake
 
+This page records the prototype at `9aea0743`. See the [production candidate](dn-release.md) for the current switch, validation and reproduction steps.
+
 **On the tested laptop, the T1 kernel cut the targeted pair time by about 30% and matched-position forward time by 1.72–2.30%.** Full-request TPS remained sensitive to system load. See the [local CPU build](#local-cpu-server) and [power-source comparison](#power-source).
 
 ## Scope and correctness
@@ -90,18 +92,19 @@ After 32K, the same four-thread 120-step replay took 5.046 ms median for T1 on b
 
 ## Local CPU server
 
-The [optional build](dn_local.py) targets the native Lunar Lake CPU and the single-request server path in the pinned export. It uses T1 for eligible Q5 pairs during decode when Q38_DN_Q5_T1=1. It leaves the original application and the default path unchanged. Its first matching call prints `[dn] Q5_Kr16 T1 active on CPU QKV and Z`. The uninstrumented local server passed the same five-prompt logit comparison with the switch both enabled and disabled. All timing results above come from the instrumented builds. The experimental build is for this host and single-stream CPU profile. It does not validate multi-session, speculative, Vulkan or other model paths.
+The [prototype build](https://github.com/riccardi-samuele/colibri/blob/9aea07435ebdc7cb9ba6118bceff4d4e70fcc423/docs/experiments/qwen4-lunar-lake/dn_local.py) targets the native Lunar Lake CPU and the single-request server path in the pinned export. It uses T1 for eligible Q5 pairs during decode when Q38_DN_Q5_T1=1. It leaves the original application and the default path unchanged. Its first matching call prints `[dn] Q5_Kr16 T1 active on CPU QKV and Z`. The uninstrumented local server passed the same five-prompt logit comparison with the switch both enabled and disabled. All timing results above come from the instrumented builds. The experimental build is for this host and single-stream CPU profile. It does not validate multi-session, speculative, Vulkan or other model paths.
 
 ## Reproduction
 
-Run from the fork root with MODEL set to an absolute imported model directory. Use a fresh private directory outside the clone for the model-derived files. The capture writes once to a new export. Repeating it in the same directory appends data and fails replay size checks. The trace and timing commands are separate. Unset DUMP before starting.
+Use the scripts at `9aea0743` throughout this historical procedure. Later versions changed the server instrumentation and capture checks. Run from the fork root with MODEL set to an absolute imported model directory. Use a fresh private directory outside the clone for the model-derived files. The capture writes once to a new export. Repeating it in the same directory appends data and fails replay size checks. The trace and timing commands are separate. Unset DUMP before starting.
 
 ```bash
 set -e
 unset DUMP
 d=docs/experiments/qwen4-lunar-lake
-r=$(realpath ../results)/dn-q5
-mkdir "$r"
+r=$(mktemp -d)
+git archive 9aea0743 "$d" c/tools | tar -xf - -C "$r"
+d="$r/$d"
 python3 -B "$d/dn_build.py" "$r/capture"
 DUMP="$r/logits" python3 -B "$d/decode_probe.py" "$r/capture/c" "${MODEL:?}" ref "$r/ref.usage" \
     >"$r/ref.jsonl" 2>"$r/ref.err"
