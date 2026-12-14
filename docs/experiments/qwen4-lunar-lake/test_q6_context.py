@@ -28,3 +28,40 @@ class ContextTest(unittest.TestCase):
         for key,value in [('sha','b'),('tokens_per_second',float('nan')),('size',8)]:
             with self.assertRaises(ValueError):
                 parse(rows[:-1]+[dict(rows[-1],**{key:value})],log,4)
+
+    def test_portable_smoke(self):
+        import json
+        from pathlib import Path
+        import tempfile
+        from q6_validate import smoke
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for arch in ('x86-64-v3','x86-64'):
+                row = dict(completion_tokens=80,prompt_tokens=35,sha='a'*64)
+                (root/f'{arch}.jsonl').write_text(json.dumps(row))
+                trace = '[hq] mode=9 calls=79 seconds=1.0\n'
+                active = arch=='x86-64-v3'
+                log = root/f'{arch}.err'
+                log.write_text(trace if active else '')
+                self.assertEqual(smoke(root,arch)['compared'],active)
+                log.write_text('' if active else trace)
+                with self.assertRaises(ValueError):
+                    smoke(root,arch)
+
+    def test_ephemeral_run(self):
+        from pathlib import Path
+        import tempfile
+        import q6_validate
+        def fake(command,**kwargs):
+            from subprocess import CompletedProcess
+            if command[2].name=='q6_context.py':
+                kwargs['stdout'].write('{}\n')
+            return CompletedProcess(command,0)
+        with tempfile.TemporaryDirectory() as tmp, patch('q6_validate.read'), patch('sys.stderr'), \
+                patch('q6_validate.smoke'), patch('q6_validate.report') as report, \
+                patch('q6_validate.subprocess.run',side_effect=fake) as execute:
+            q6_validate.run(Path(tmp),Path('model'))
+            report.assert_called_once_with(Path(tmp))
+            self.assertEqual(execute.call_count,9)
+            self.assertEqual(len(list(Path(tmp).glob('*.jsonl'))),6)
+        self.assertFalse(Path(tmp).exists())
