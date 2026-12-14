@@ -1,28 +1,30 @@
-"""Build an opt-in Lunar Lake CPU server without the benchmark schedules."""
+"""Export the integrated fork or apply the isolated patch to its pinned parent."""
+import argparse
 from pathlib import Path
-import sys
-from dn_build import build, PAIR
+import subprocess
+from iq3_calls import REVS
 
-kernel = Path(__file__).with_name('dn_kernel.h').read_text()
-if kernel.count('_MM_HINT_T0') != 1:
-    raise ValueError('Unexpected kernel')
-kernel = kernel.replace('_MM_HINT_T0', '_MM_HINT_T1')
-body = """
-        if(MATCH && !l->dn_qkv.q4 && !l->dn_z.q4 &&
-           l->dn_qkv.rows==CD && l->dn_z.rows==V &&
-           l->dn_qkv.cols==H && l->dn_z.cols==H){
-            static int announced;
-            if(!announced) fprintf(stderr,"[dn] Q5_Kr16 T1 active on CPU QKV and Z\\n");
-            announced=1;
-            double t0=now_s();
-            dn_pair(4,qkv,z,chunk,l->dn_qkv.data,l->dn_z.data);
-            q38_tm_add(m,Q38_TM_DENSE_MATMUL,t0);
-        } else {
-""" + PAIR + """
-        }
-"""
-begin = r"""
-    const char *dn_opt=getenv("Q38_DN_Q5_T1");
-    lab_dn=dn_opt && !strcmp(dn_opt,"1");
-"""
-build(Path(sys.argv[1]), kernel, body, begin)
+
+def export(root, patch=None):
+    root.mkdir(mode=0o700)
+    rev = REVS['base'] if patch else 'HEAD'
+    with subprocess.Popen(['git', 'archive', rev, 'c', 'docs/ENVIRONMENT.md'],
+                          stdout=subprocess.PIPE) as git:
+        subprocess.run(['tar', '-xf', '-'], cwd=root, stdin=git.stdout, check=True)
+        if git.wait():
+            raise RuntimeError('Export failed')
+    if patch:
+        path = patch.resolve(strict=True)
+        subprocess.run(['git', 'apply', '--check', path], cwd=root, check=True)
+        subprocess.run(['git', 'apply', path], cwd=root, check=True)
+    if not (root/'c/qwen38_dn_q5.h').is_file():
+        raise ValueError('The export lacks the Q5 kernel')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('out', type=Path)
+    parser.add_argument('--patch', type=Path)
+    args = parser.parse_args()
+    export(args.out, args.patch)
+    subprocess.run(['make','ARCH=native','qwen38'],cwd=args.out/'c',check=True)
