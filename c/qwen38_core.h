@@ -292,6 +292,7 @@ typedef struct {
     float *PLE_conv_state;
     int ple_history_len;
     int range_begin, range_end;
+    int dn_q5_t1, dn_q5_calls;  /* scoped to a non-speculative CPU serve turn */
     int native_fp8, native_bf16, expert_prefetch, expert_parallel_reads;
     Q38ExpertBatchFallback expert_batch_fallback;
     int prefill_batch, router_avx2;
@@ -902,6 +903,8 @@ static void q38_weight_row(const Q38Weight *weight,int row,float *out) {
         }
     } else {fprintf(stderr,"weight kind %d has no dense row view\n",(int)weight->kind);exit(1);}
 }
+
+#include "qwen38_dn_q5.h"
 
 static void q38_dense_matmul(Model *m,float *y,const float *x,const Q38Weight *weight,
                              int S,int I,int O) {
@@ -3887,8 +3890,18 @@ static void q38_deltanet(Model *m,Layer *l,int layer,const float *x,int S,
     for(int base=0;base<S;) {
         int rows=S-base<rows_capacity?S-base:rows_capacity;
         const float *chunk=x+(int64_t)base*H;
-        q38_dense_matmul(m,qkv,chunk,&l->dn_qkv,rows,H,CD);
-        q38_dense_matmul(m,z,chunk,&l->dn_z,rows,H,V);
+#ifdef Q38_DN_Q5_CPU
+        if(m->dn_q5_t1 && S==1 && q38_q5_eligible(&l->dn_qkv,&l->dn_z,rows,H,CD,V)){
+            double started=now_s();
+            m->dn_q5_calls++;
+            q38_q5_pair(qkv,z,chunk,l->dn_qkv.data,l->dn_z.data);
+            q38_tm_add(m,Q38_TM_DENSE_MATMUL,started);
+        } else
+#endif
+        {
+            q38_dense_matmul(m,qkv,chunk,&l->dn_qkv,rows,H,CD);
+            q38_dense_matmul(m,z,chunk,&l->dn_z,rows,H,V);
+        }
         q38_dense_matmul(m,bb,chunk,&l->dn_b,rows,H,VH);
         q38_dense_matmul(m,aa,chunk,&l->dn_a,rows,H,VH);
 

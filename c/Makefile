@@ -2608,6 +2608,9 @@ qwen4-vl-tiny-check: qwen38$(EXE)
 tests/test_qwen38_qsa$(EXE): tests/test_qwen38_qsa.c qwen38.c $(VK_OBJ)
 	$(CC) $(NOCUDA_CFLAGS) $< $(VK_OBJ) -o $@ $(NOCUDA_LDFLAGS)
 
+tests/test_qwen38_dn_q5$(EXE): tests/test_qwen38_dn_q5.c qwen38.c qwen38_dn_q5.h $(VK_OBJ)
+	$(CC) $(NOCUDA_CFLAGS) $< $(VK_OBJ) -o $@ $(NOCUDA_LDFLAGS)
+
 tests/test_qwen38_prefix$(EXE): tests/test_qwen38_prefix.c qwen38.c $(VK_OBJ)
 	$(CC) $(NOCUDA_CFLAGS) $< $(VK_OBJ) -o $@ $(NOCUDA_LDFLAGS)
 

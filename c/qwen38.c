@@ -3248,6 +3248,10 @@ static int serve_one_turn(Model *m, ServeReq *q){
     /* Q38_MTP=1: the head drafts and a verify forward checks it; every token
      * is still sampled from the exact logits below, greedy or not. */
     Q38Spec spec=q38_spec_begin(m,ids,np);
+#ifdef Q38_DN_Q5_CPU
+    m->dn_q5_calls=0;
+    m->dn_q5_t1=!spec.on && q38_env_bool("Q38_DN_Q5_T1",0);
+#endif
     /* Device chains may update IK without visiting CPU attention. */
     int cache_index=q38_env_bool("Q38_QSA_CACHE",0) && !spec.on;
 #ifdef COLI_VULKAN
@@ -3312,6 +3316,11 @@ static int serve_one_turn(Model *m, ServeReq *q){
         picked = lo ? spec.next_tok : -1;
     }
     q38_index_end(m);
+#ifdef Q38_DN_Q5_CPU
+    if(m->dn_q5_calls && q38_env_bool("COLI_TIMERS",0))
+        fprintf(stderr,"[qwen38] Q5_Kr16 T1 decode pairs: %d\n",m->dn_q5_calls);
+    m->dn_q5_t1=0;
+#endif
     q38_spec_end(m, &spec);
     /* I vettori dell'immagine valgono per QUESTO turno soltanto: lasciarli
      * agganciati farebbe rispondere la richiesta successiva sulla foto
