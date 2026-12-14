@@ -18,6 +18,9 @@ int main(void) {
     assert(coli_env_find("V41_DSPARK")->engines == CE_DSV41);
     assert(coli_env_find("V41_READ_DEPTH")->engines == CE_DSV41);
     assert(coli_env_find("Q38_TRUNK_GPU")->engines == CE_QWEN38);
+    /* omp_tune.h sets both before qwen38 re-executes with strict checks. */
+    assert(coli_env_find("OMP_PROC_BIND")->engines & CE_QWEN38);
+    assert(coli_env_find("OMP_PLACES")->engines & CE_QWEN38);
     assert(coli_env_find("COLI_PLACE")->engines == (CE_QWEN | CE_QWEN38));
     assert(coli_env_find("CACHE_ROUTE")->engines & CE_QWEN);
     assert(coli_env_find("COLI_PROMPT_BREAK_AFTER")->engines & CE_QWEN);   /* qwen36.c's own reader */
