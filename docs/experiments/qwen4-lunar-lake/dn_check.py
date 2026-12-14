@@ -11,6 +11,16 @@ def check(root, size):
     rows = [json.loads(line) for line in (root/f'{size}.jsonl').read_text().splitlines()]
     log = (root/f'{size}.err').read_text()
     trace = re.findall(r'^\[dn\] mode=(\d+) calls=(\d+) seconds=([\d.]+)$', log, re.M)
+    if len(rows)>len(ORDER):
+        from dn_steps import analyze
+        if len(trace)!=len(rows) or len({r['sha'] for r in rows})!=1:
+            raise ValueError('Inconsistent extended crossover')
+        plan = re.findall(r'^\[step\] \d+ \d+ (\d) ',log,re.M)
+        if ''.join(plan[:79*len(ORDER)])!=''.join(k*79 for k in ORDER):
+            raise ValueError('Unexpected pure schedule')
+        analyze(rows[len(ORDER):],log,len(ORDER))
+        rows,trace = rows[:len(ORDER)],trace[:len(ORDER)]
+        log = log.split(f'[step] {len(ORDER)+1} 0 ')[0]
     if len(rows) != len(ORDER) or len(trace) != len(rows):
         raise ValueError((len(rows), len(trace)))
     if len({(r['prompt_tokens'],r['sha'],r['completion_tokens']) for r in rows}) != 1:

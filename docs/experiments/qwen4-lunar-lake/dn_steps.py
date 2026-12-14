@@ -59,15 +59,20 @@ def run(root, model):
 
 def check(root):
     rows = [json.loads(x) for x in (root/'steps.jsonl').read_text().splitlines()]
+    log = (root/'steps.err').read_text()
+    analyze(rows,log)
+
+
+def analyze(rows,log,offset=0):
     if (len(rows)!=REQUESTS+1 or len({r['sha'] for r in rows})!=1 or
             any(r['completion_tokens']!=80 for r in rows)):
         raise ValueError('Incomplete or inconsistent completions')
     steps = re.findall(r'^\[step\] (\d+) (\d+) (\d) ([\d.]+) ([\d.]+)$',
-                       (root/'steps.err').read_text(),re.M)
+                       log,re.M)[offset*79:]
     if ''.join(s[2] for s in steps)!=schedule():
         raise ValueError('Unexpected schedule')
     for i, step in enumerate(steps):
-        if (int(step[0])-1,int(step[1]))!=divmod(i,79):
+        if (int(step[0])-1-offset,int(step[1]))!=divmod(i,79):
             raise ValueError(step)
     for name, pos in [('forward',3),('pair',4)]:
         changes = []
