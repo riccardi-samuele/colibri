@@ -34,4 +34,10 @@ begin = """
 end = r"""
     fprintf(stderr,"[dn] mode=%d calls=%d seconds=%.9f\n",lab_mode,lab_calls,lab_seconds);
 """
+if sys.argv[2:] == ['--t1']:
+    if helpers.count('_MM_HINT_T0') != 1:
+        raise ValueError('Unexpected prefetch count')
+    helpers = helpers.replace('_MM_HINT_T0', '_MM_HINT_T1')
+elif sys.argv[2:]:
+    raise ValueError('Expected optional --t1')
 build(Path(sys.argv[1]), helpers, body, begin, end)
