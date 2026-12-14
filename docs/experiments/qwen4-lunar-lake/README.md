@@ -1,5 +1,7 @@
 # Qwen4 on Lunar Lake · Engineering study, 13 December 2026
 
+[DeltaNet QKV and Z](dn-q5.md) covers the Q5_Kr16 T1 kernel, matched decode positions, long-context retrieval and AC versus battery measurements.
+
 [Q6_K vocabulary projection](q6-head.md) compares three exact CPU variants and measures full-model decode.
 
 [PR 3416 dispatch verification](iq3-dispatch.md) identifies the active IQ3_S path and profiles the next projections.
