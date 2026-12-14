@@ -1,0 +1,18 @@
+name: Q6 synthetic projection
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  projection:
+    if: github.repository == 'riccardi-samuele/colibri' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch pinned upstream source
+        run: git fetch --no-tags --depth=1 https://github.com/JustVugg/colibri.git ee60884ecadbae477f9b3fc0a7b9e61bd78441f7
+      - name: Compare original and patched Q6 with deterministic synthetic weights
+        run: python3 -B docs/experiments/qwen4-lunar-lake/q6_host.py
