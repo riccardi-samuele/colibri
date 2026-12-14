@@ -1,5 +1,7 @@
 # Qwen4 on Lunar Lake · Engineering study, 13 December 2026
 
+[Q6_K vocabulary projection](q6-head.md) compares three exact CPU variants and measures full-model decode.
+
 [PR 3416 dispatch verification](iq3-dispatch.md) identifies the active IQ3_S path and profiles the next projections.
 
 [Decode study](decode.md) covers the single-stream CPU path, output parity and the long-context index.
