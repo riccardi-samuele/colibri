@@ -16,6 +16,8 @@ Set `Q38_DN_Q5_T1=1` for eligible non-speculative CPU serve turns. The default i
 
 ## Performance
 
+See the [battery replication and worker placement study](dn-regression.md) for the reverse process order, per-request telemetry and the submission decision.
+
 ### Server throughput
 
 Intel Core Ultra 7 258V, CPUs 0–3, four threads, 32 GB LPDDR5X, Kingston OM8PGP41024Q-AA NVMe, Ubuntu 24.04.5, GCC 13.3 native. Qwen4-35B-A3B-GSQ-RCO IQ3_XXS with Q8_0 n-grams, FP16 KV, speculative decoding disabled. The performance profile was selected at each process start.
